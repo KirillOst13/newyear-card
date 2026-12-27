@@ -56,11 +56,9 @@ body {
     border-radius: 4px;
     filter: drop-shadow(0 0 40px rgba(80, 140, 255, 0.18))
             drop-shadow(0 0 80px rgba(80, 140, 255, 0.08));
-    opacity: 0;
+    opacity: 1;
     transition: opacity 0.6s ease;
 }
-
-.card.loaded { opacity: 1; }
 
 .drifts {
     position: fixed;
