@@ -17,7 +17,9 @@
     <!-- Слой 2: сам APNG -->
     <div class="card-wrap">
         <img class="card" id="card" src="newyear.apng"
-             alt="Анимированная новогодняя ASCII открытка «С Новым Годом!»">
+             alt="Анимированная новогодняя ASCII открытка «С Новым Годом!»"
+             onload="this.classList.add('loaded')"
+             onerror="this.classList.add('loaded')">
     </div>
 
     <!-- Слой 3: объёмные сугробы ПОВЕРХ нижнего края -->
