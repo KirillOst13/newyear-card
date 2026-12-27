@@ -294,53 +294,6 @@ function driftCell(depthRow, u, row, col, seed, brightness) {
 }
 
 // ---------------------------------------------------------------------------
-//  UI: тост и «Поделиться»
-// ---------------------------------------------------------------------------
-function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('visible');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('visible'), 2200);
-}
-
-async function copyToClipboard(text) {
-    try {
-        await navigator.clipboard.writeText(text);
-        return true;
-    } catch {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        let ok = false;
-        try { ok = document.execCommand('copy'); } catch {}
-        document.body.removeChild(ta);
-        return ok;
-    }
-}
-
-function setupShare() {
-    const btn = document.getElementById('share');
-    if (!btn) return;
-    btn.addEventListener('click', async () => {
-        const url = window.location.href;
-        if (navigator.share) {
-            try {
-                await navigator.share({ title: 'С Новым Годом!', url });
-                return;
-            } catch (e) {
-                if (e.name === 'AbortError') return;
-            }
-        }
-        const ok = await copyToClipboard(url);
-        showToast(ok ? 'Ссылка скопирована!' : 'Не удалось скопировать');
-    });
-}
-
-// ---------------------------------------------------------------------------
 //  Загрузка APNG
 // ---------------------------------------------------------------------------
 function setupCard() {
@@ -380,10 +333,7 @@ function init() {
     snow.system = new SnowSystem(snowCanvas);
     snow.system.resize();
     drawSnowdrifts(driftsCanvas);
-
-    setupCard();
-    setupShare();
-
+    
     // Дебаунс ресайза
     let resizeTimer = null;
     window.addEventListener('resize', () => {
