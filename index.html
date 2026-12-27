@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>С Новым Годом!</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0a1628; /* Точно как в Python: BG_COLOR */
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden; /* Блокируем скролл */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* --- Открытка --- */
+        .card-container {
+            position: relative;
+            z-index: 10; /* Поверх снега */
+            text-align: center;
+        }
+
+        img {
+            max-width: 95vw;
+            max-height: 90vh; /* Почти на весь экран */
+            height: auto;
+            display: block;
+            margin: 0 auto;
+            image-rendering: pixelated; /* Чёткость ASCII символов */
+            /* Никаких теней и рамок */
+        }
+
+        /* --- Снег (Canvas для точной физики Python) --- */
+        #snow-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none; /* Чтобы можно было кликать сквозь снег */
+            z-index: 5; /* Позади открытки */
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Канвас для снега -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Открытка -->
+    <div class="card-container">
+        <!-- На ПК грузим HD, на мобилке Small -->
+        <img src="newyear_small.apng" alt="ASCII New Year Card" id="main-card">
+    </div>
+
+    <script>
+        // 1. Логика загрузки HD версии для ПК
+        if (window.innerWidth > 1024) {
+            document.getElementById('main-card').src = "newyear.apng";
+        }
+
+        // 2. Snow Physics (Strict Python Port from generate_newyear_card.py)
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width, height;
+        function resize() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Python Constants (из твоего файла)
+        const DURATION_SEC = 15.0;
+        
+        // Layers config matching generate_newyear_card.py logic
+        const layers = [
+            { // Back Layer (SNOW_BACK)
+                count: 40,
+                chars: ['.', '·'],          // Символы из Python
+                colors: ['#556677', '#4A5B6C'], // Цвета из Python
+                speedMult: 0.5,             // Скорость 0.5x
+                swayAmp: 15,                // Амплитуда покачивания
+                fontSize: '14px'
+            },
+            { // Front Layer (SNOW_FRONT)
+                count: 50,
+                chars: ['*', 'o'],          // Символы из Python
+                colors: ['#ffffff', '#e4f0ff'], // Цвета из Python
+                speedMult: 1.0,             // Скорость 1.0x
+                swayAmp: 25,                // Амплитуда покачивания
+                fontSize: '18px'
+            }
+        ];
+
+        let flakes = [];
+
+        function initSnow() {
+            flakes = [];
+            layers.forEach((layer, layerIdx) => {
+                for(let i=0; i<layer.count; i++) {
+                    flakes.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        char: layer.chars[Math.floor(Math.random() * layer.chars.length)],
+                        color: layer.colors[Math.floor(Math.random() * layer.colors.length)],
+                        speedMult: layer.speedMult,
+                        sway: layer.swayAmp * (0.5 + Math.random()),
+                        swayPhase: Math.random() * Math.PI * 2,
+                        fontSize: layer.fontSize,
+                        layer: layerIdx
+                    });
+                }
+            });
+        }
+
+        let startTime = Date.now();
+
+        function animate() {
+            ctx.clearRect(0, 0, width, height);
+            
+            const now = Date.now();
+            const t = (now - startTime) / 1000.0; // seconds
+            
+            // Python Logic: sway_angle = 2.0 * PI * snow_u
+            // Мы используем непрерывное время для плавности, но формулу синуса оставляем
+            const snow_u = (t % DURATION_SEC) / DURATION_SEC;
+            const sway_angle = 2.0 * Math.PI * snow_u;
+
+            ctx.textBaseline = 'top';
+
+            flakes.forEach(f => {
+                // Python Logic: y = (y0 + snow_u * speed_mult * H) % H
+                // Для веб-анимации используем приращение координаты (delta time approximation)
+                // Base speed: screen height in ~12 seconds for front layer (speedMult 1.0)
+                const baseSpeedPxPerSec = height / 12.0; 
+                
+                // Двигаем снежинку вниз
+                f.y += baseSpeedPxPerSec * f.speedMult * 0.016; // ~60fps step
+                
+                // Если улетела за низ экрана — возвращаем наверх
+                if (f.y > height + 20) {
+                    f.y = -20;
+                    f.x = Math.random() * width;
+                }
+
+                // Python Sway Logic: x = x0 + sway * sin(sway_angle + phase)
+                // Добавляем индивидуальную фазу для каждой снежинки, чтобы они не двигались синхронно
+                const currentSwayAngle = (t * 0.5) + f.swayPhase; 
+                const drawX = f.x + f.sway * Math.sin(currentSwayAngle);
+
+                // Отрисовка символа
+                ctx.font = f.fontSize + " 'Courier New'";
+                ctx.fillStyle = f.color;
+                ctx.fillText(f.char, drawX, f.y);
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        initSnow();
+        animate();
+
+    </script>
+</body>
+</html>
